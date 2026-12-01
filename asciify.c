@@ -121,8 +121,10 @@ void generateAsciiArt(config cfg, asciiChar *asciiMat, image img, unsigned char 
 	int i,j;
 	for (i = 0; i < cfg.outHeight; i++) {
 		for (j = 0; j < cfg.outWidth; j++) {
-			if (lumaMat[i*cfg.outWidth+j] < 51)
+			if (lumaMat[i*cfg.outWidth+j] < 10)
 				asciiMat[i*cfg.outWidth+j].c = ' ';
+			else if (lumaMat[i*cfg.outWidth+j] < 51)
+				asciiMat[i*cfg.outWidth+j].c = '-';
 			else if (lumaMat[i*cfg.outWidth+j] < 102)
 				asciiMat[i*cfg.outWidth+j].c = '=';
 			else if(lumaMat[i*cfg.outWidth+j] < 153)
@@ -142,7 +144,7 @@ void generateAsciiArt(config cfg, asciiChar *asciiMat, image img, unsigned char 
 }
 
 void downsizeImage(image img, image *outImg, int width, int height) {
-	int i, j, idx, curWidth = 0, curHeight = 0;
+	int i, j, idx, outY, outX;
 	double subWidth, subHeight;
 	int *tempMat, *areaMat;
 	outImg->width = width;
@@ -155,16 +157,12 @@ void downsizeImage(image img, image *outImg, int width, int height) {
 	subWidth = (double)img.width / width;
 	subHeight = (double)img.height / height;
 	printf("Downscaling with factor of %.2f %.2f\n", subWidth, subHeight);
-	for (i = 0; i < height*subHeight; i++) {
-		curWidth = 0;
-		if(i >= (curHeight+1) * subHeight)
-			curHeight++;
-		for (j = 0; j < width*subWidth; j++) {
-			//printf("%d ? %.2f |",j , (curWidth) * subWidth);
-			if(j >= (curWidth+1) * subWidth) // 0 
-				curWidth++;
-			areaMat[curHeight*width+curWidth]++;
-			idx = curHeight*width*img.channels+curWidth*img.channels;
+	for (i = 0; i < img.height; i++) {
+		outY = i * height / img.height; // i : img.height = outY : height
+		for (j = 0; j < img.width; j++) {
+			outX = j * width / img.width; // j : img.width = outX : width
+			areaMat[outY*width+outX]++;
+			idx = (outY*width+outX)*img.channels;
 			tempMat[idx] += img.imgMat[i*img.width*img.channels+j*img.channels];
 			tempMat[idx+1] += img.imgMat[i*img.width*img.channels+j*img.channels+1];
 			tempMat[idx+2] += img.imgMat[i*img.width*img.channels+j*img.channels+2];
@@ -180,6 +178,7 @@ void downsizeImage(image img, image *outImg, int width, int height) {
 		}
 		//printf("\n");
 	}
+	free(areaMat);
 	free(tempMat);
 	return;
 }
